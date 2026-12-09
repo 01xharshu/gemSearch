@@ -34,7 +34,7 @@ button { cursor: pointer; }
 button:focus-visible, input:focus-visible, .status-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .workspace { padding: 0 20px 48px; min-height: 100svh; }
 .search-area { position: relative; width: 100%; max-width: 680px; margin-inline: auto; }
-.theme-toggle { position: absolute; z-index: 2; top: -54px; right: 0; display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); background: var(--surface); box-shadow: var(--shadow); transition: transform .18s ease, color .18s ease, background .18s ease; }
+.theme-toggle { position: fixed; z-index: 10; top: 18px; right: 18px; display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); background: var(--surface); box-shadow: var(--shadow); transition: transform .18s ease, color .18s ease, background .18s ease; }
 .theme-toggle:hover { color: var(--accent); background: var(--accent-bg); transform: rotate(10deg) scale(1.04); }
 .idle { display: grid; place-items: center; }
 .idle .search-area { margin-bottom: 5svh; }
@@ -124,7 +124,7 @@ button:focus-visible, input:focus-visible, .status-dot:focus-visible { outline: 
 @media (max-width: 840px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) {
   .workspace { padding-inline: 14px; }
-  .theme-toggle { top: -48px; right: 2px; width: 40px; height: 40px; }
+  .theme-toggle { top: 12px; right: 12px; width: 40px; height: 40px; }
   .search-row { padding-left: 15px; gap: 8px; min-height: 58px; }
   .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pill.more { justify-self: start; }

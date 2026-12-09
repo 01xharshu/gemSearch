@@ -111,7 +111,7 @@ function App() {
   const [addingFilters, setAddingFilters] = useState(false)
   const [selectedCard, setSelectedCard] = useState<Card>()
   const [status, setStatus] = useState('unavailable')
-  const [placeholder, setPlaceholder] = useState(0)
+  const [placeholderText, setPlaceholderText] = useState('')
   const [limit, setLimit] = useState(18)
   const [offlineResolved, setOfflineResolved] = useState(false)
   const [engineError, setEngineError] = useState(false)
@@ -165,9 +165,29 @@ function App() {
     if (url.href !== location.href) history.replaceState(null, '', url)
   }, [result, browsing, query, specs])
   useEffect(() => {
-    if (query || active) return
-    const timer = window.setInterval(() => setPlaceholder(value => (value + 1) % examples.length), 4300)
-    return () => window.clearInterval(timer)
+    if (query || active) { setPlaceholderText(''); return }
+    let cancelled = false
+    let timeout = 0
+    let example = 0
+    let position = 0
+    let deleting = false
+    const tick = () => {
+      if (cancelled) return
+      const text = examples[example]
+      if (!deleting) {
+        position += 1
+        setPlaceholderText(text.slice(0, position))
+        if (position === text.length) { deleting = true; timeout = window.setTimeout(tick, 1500); return }
+        timeout = window.setTimeout(tick, 48)
+      } else {
+        position -= 1
+        setPlaceholderText(text.slice(0, position))
+        if (position === 0) { deleting = false; example = (example + 1) % examples.length; timeout = window.setTimeout(tick, 320); return }
+        timeout = window.setTimeout(tick, 25)
+      }
+    }
+    tick()
+    return () => { cancelled = true; window.clearTimeout(timeout) }
   }, [query, active])
   useEffect(() => {
     const sync = () => {
@@ -221,9 +241,8 @@ function App() {
           <motion.form layout="position" role="search" className="search-row" onSubmit={(event: FormEvent) => event.preventDefault()}>
             <span className="search-icon"><Icon kind="search"/></span>
             <input ref={input} type="text" value={query} maxLength={320} onChange={event => changeQuery(event.target.value)}
-              aria-label="Describe your hardware" placeholder={active ? 'Describe your hardware…' : examples[placeholder]}
+              aria-label="Describe your hardware" placeholder={active ? 'Describe your hardware…' : placeholderText}
               autoComplete="off" spellCheck={false} />
-            {status !== 'unavailable' && <span className={`status-dot ${status}`} tabIndex={0} aria-label={status === 'ready' ? 'Local AI active' : 'Local AI loading'}><span role="tooltip">{status === 'ready' ? 'Local AI active' : 'Local AI loading'}</span></span>}
             {(query || active) && <button type="button" className="icon-button clear" onClick={clear} aria-label="Clear search"><Icon kind="close"/></button>}
           </motion.form>
           <AnimatePresence initial={false}>
