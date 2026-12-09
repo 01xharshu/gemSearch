@@ -1,6 +1,6 @@
-import { cpuIndex, gpuIndex, eras, type Platform, type Specs } from './hardwareDatabase'
+import { cpuIndex, gpuIndex, eras, noGraphicsOption, type Platform, type Specs } from './hardwareDatabase'
 
-export type Category = 'Similar Builds' | 'Games' | 'Apps & AI'
+export type Category = 'Similar Builds' | 'Games' | 'No Graphic Card' | 'Apps & AI'
 type Entry = [name: string, os: string, cpu: number, ram: number, gpu: number, detail: string, ...tags: string[]]
 export interface Card {
   id: string
@@ -116,6 +116,43 @@ const games: Entry[] = [
   ['Resident Evil Village', 'wm', 3, 16, 3, 'Start with ray tracing disabled and choose textures based on available graphics memory.', '1080p medium', '60 FPS target'],
   ['Shadow of the Tomb Raider', 'wml', 3, 8, 3, 'Use the built-in benchmark and disable ray-traced shadows on older hardware.', '1080p medium', '60 FPS target'],
   ['American Truck Simulator', 'wml', 2, 8, 2, 'Lower mirror distance and resolution scaling on integrated graphics.', '900p low', '30 FPS target'],
+  ['BioShock Remastered', 'w', 2, 8, 2, 'Older single-player shooter; use the original release or modest settings on integrated graphics.', '900p low', '30 FPS target'],
+  ['BioShock Infinite', 'w', 2, 8, 2, 'Well-established 3D shooter for older discrete GPUs and stronger integrated graphics.', '900p low', '30 FPS target'],
+  ['The Elder Scrolls V: Skyrim Special Edition', 'w', 2, 8, 2, 'Use lower shadows and a restrained mod list on entry-level systems.', '900p low', '30 FPS target'],
+  ['The Elder Scrolls V: Skyrim classic', 'w', 1, 4, 1, 'The original 2011 release is considerably lighter than the Special Edition.', '720p low', '30 FPS target'],
+  ['Fallout: New Vegas', 'w', 1, 4, 1, 'Older open-world RPG; community fixes and conservative draw distance help stability.', '720p', '30 FPS target'],
+  ['Fallout 4', 'w', 3, 8, 2, 'Use low settings and shorter draw distance on older GPUs; settlements can be CPU-heavy.', '900p low', '30 FPS target'],
+  ['Dark Souls: Prepare to Die Edition', 'w', 1, 4, 1, 'Older action RPG with low modern hardware requirements; use a compatible frame-rate fix carefully.', '720p', '30 FPS target'],
+  ['Hades II', 'wml', 2, 8, 2, 'Stylized action roguelike with moderate integrated-graphics requirements.', '1080p low', '60 FPS target'],
+  ['Hollow Knight: Silksong', 'wml', 1, 4, 1, '2D action platforming with a modest baseline but effects and resolution can vary by scene.', '720p', '60 FPS target'],
+  ['Ori and the Blind Forest', 'wml', 1, 4, 1, 'Beautiful 2D platformer that scales down well on older graphics hardware.', '720p low', '60 FPS target'],
+  ['Cuphead', 'wml', 0, 2, 1, 'Hand-animated 2D action with modest system requirements.', '720p', '60 FPS target'],
+  ['Don’t Starve Together', 'wml', 1, 4, 1, 'Survival sandbox; large bases and multiplayer worlds can increase CPU and memory use.', '720p', '60 FPS target'],
+  ['The Long Dark', 'wml', 2, 8, 2, 'Survival exploration game; lower shadows and draw distance on integrated graphics.', '900p low', '30 FPS target'],
+  ['Slime Rancher', 'w', 2, 8, 2, 'Colorful first-person exploration with moderate GPU requirements and heavier late-game scenes.', '900p low', '30 FPS target'],
+  ['Age of Empires II: Definitive Edition', 'w', 1, 4, 1, 'Classic real-time strategy remake; large late-game battles are CPU-sensitive.', '1080p low', '60 FPS target'],
+  ['Age of Empires IV', 'w', 3, 16, 3, 'Modern strategy title with CPU-heavy large battles and a scalable graphics preset.', '1080p low', '30 FPS target'],
+  ['Civilization V', 'wml', 1, 4, 1, 'Turn-based strategy for older systems; late-game turns depend on CPU and map size.', '1080p', 'CPU-sensitive'],
+  ['XCOM 2', 'w', 2, 8, 2, 'Turn-based tactics with heavier load during battlefield effects and larger maps.', '900p low', '30 FPS target'],
+  ['Warframe', 'w', 2, 8, 2, 'Free-to-play action game with scalable settings; crowded missions can be more demanding.', '900p low', '60 FPS target'],
+  ['Overwatch 2', 'w', 2, 8, 2, 'Competitive shooter with a performance preset for older discrete and stronger integrated graphics.', '1080p low', '60 FPS target'],
+  ['Paladins', 'w', 1, 4, 1, 'Lightweight hero shooter with modest settings for older PCs.', '720p low', '60 FPS target'],
+  ['Trackmania', 'w', 2, 8, 2, 'Arcade racing game where resolution and environment detail control GPU load.', '1080p low', '60 FPS target'],
+]
+const noGraphicCardGames: Entry[] = [
+  ['Doom II · software renderer', 'wml', 0, 2, 0, 'Classic 2D shooter that can run through a compatible software-rendering source port.', 'Native resolution', '60 FPS target'],
+  ['FTL: Faster Than Light · no GPU', 'wml', 0, 2, 0, 'Lightweight 2D tactics game for systems without a dedicated graphics card.', 'Native resolution', '2D'],
+  ['Into the Breach · no GPU', 'wml', 0, 4, 0, 'Turn-based tactics with a small rendering load and no dedicated GPU requirement.', '720p', '2D'],
+  ['OpenTTD · no GPU', 'wml', 0, 2, 0, 'Transport simulation that is suitable for CPU-only or basic integrated graphics systems.', 'Native resolution', '2D'],
+  ['Stardew Valley · no GPU', 'wml', 0, 4, 0, 'Pixel-art farming simulation that works well without a dedicated graphics card.', '720p', '60 FPS target'],
+  ['Papers, Please · no GPU', 'wml', 0, 2, 0, 'Low-resolution document-checking simulation with minimal graphics requirements.', 'Native resolution', '2D'],
+  ['Baba Is You · no GPU', 'wml', 0, 2, 0, 'Grid-based puzzle game designed for modest CPU and graphics hardware.', 'Native resolution', '2D'],
+  ['Slay the Spire · no GPU', 'wml', 0, 4, 0, 'Turn-based deckbuilding game that does not need a dedicated graphics processor.', '720p', '2D'],
+  ['Vampire Survivors · no GPU', 'wml', 0, 4, 0, 'Lightweight 2D survival game; large effect counts can still increase CPU load.', '720p', '2D'],
+  ['Cave Story+ · no GPU', 'wml', 0, 2, 0, 'Compact pixel-art action platformer with a very small graphics workload.', 'Native resolution', '2D'],
+  ['World of Goo · no GPU', 'wml', 0, 2, 0, 'Physics-based puzzle game that is suitable for office-class hardware.', 'Native resolution', '2D'],
+  ['The Binding of Isaac: Rebirth · no GPU', 'wml', 0, 4, 0, 'Top-down 2D roguelike for low-spec systems; effects-heavy rooms can raise CPU load.', '720p', '2D'],
+  ['World of Warcraft Classic · no GPU', 'w', 1, 4, 1, 'Older MMO client with low settings; crowded areas and current patches can be more demanding.', '720p low', '30 FPS target'],
 ]
 const apps: Entry[] = [
   ['Geany · code editing', 'wml', 0, 2, 0, 'Small editor for source files and straightforward build commands.', 'Lightweight'],
@@ -154,7 +191,7 @@ const apps: Entry[] = [
   ['Darktable · RAW processing', 'wml', 2, 8, 1, 'Use small batches and supported OpenCL drivers for acceleration.', 'Photography'],
   ['RawTherapee · RAW processing', 'wml', 2, 8, 0, 'Export one large image at a time on systems with limited RAM.', 'Photography'],
 ]
-const groups: [Category, Entry[]][] = [['Similar Builds', builds], ['Games', games], ['Apps & AI', apps]]
+const groups: [Category, Entry[]][] = [['Similar Builds', builds], ['Games', games], ['No Graphic Card', noGraphicCardGames], ['Apps & AI', apps]]
 const platformCodes: Record<string, Platform> = { w: 'win', m: 'mac', l: 'linux' }
 export const catalogItems = groups.flatMap(([category, entries]) => entries.map(([name, os, cpu, ram, gpu, detail, ...tags]): Card => ({
   id: name, name, category, platforms: [...os].map(code => platformCodes[code]), cpu, ram, gpu, detail, tags,
@@ -172,8 +209,11 @@ export function matchCatalog(specs: Specs): Card[] {
   const intelMac = specs.os === 'mac' && specs.cpu?.startsWith('Intel')
   const apple = specs.cpu?.startsWith('Apple M')
   const arm = specs.cpu?.startsWith('Snapdragon')
+  const noGraphics = specs.noGraphics || specs.gpu === noGraphicsOption
   const source = specs.os ? indexed[specs.os] ?? [] : catalogItems
   return source.filter(item => {
+    if (noGraphics) return item.category === 'No Graphic Card'
+    if (item.category === 'No Graphic Card') return false
     if (item.category === 'Similar Builds') {
       return (cpu === undefined || Math.abs(item.cpu - cpu) <= 1) &&
         (gpu === undefined || Math.abs(item.gpu - gpu) <= 1) &&

@@ -3,7 +3,8 @@ export const fields = {
   gpu: 'Graphics', storage: 'Storage', drive: 'Drive type', era: 'Hardware era', form: 'Form factor',
 } as const
 export type Field = keyof typeof fields
-export type Specs = Partial<Record<Field, string>>
+export type Specs = Partial<Record<Field, string>> & { noGraphics?: boolean }
+export const noGraphicsOption = 'No Graphic Card'
 export const eras = ['Legacy / Retro · pre-2016', 'Budget / Older · 2016–2020', 'Modern Mainstream · 2021–2024', 'Current Flagship · 2025–2026']
 export const forms = ['Desktop Tower', 'Laptop / Notebook', 'Ultrabook / Thin & Light', 'Mini PC / SFF', 'All-in-One / iMac', 'Workstation']
 export const platforms = { win: 'Windows PC', mac: 'Mac (macOS)', linux: 'Linux' }
@@ -87,10 +88,11 @@ export function options(field: Field, specs: Specs): [string, string][] {
   if (field === 'os') return Object.entries(platforms)
   if (field === 'cpu' || field === 'gpu') {
     const silicon = specs.cpu?.startsWith('Apple M')
-    return (field === 'cpu' ? cpus : gpus)
+    const values = (field === 'cpu' ? cpus : gpus)
       .filter(item => !os || !item.platforms || item.platforms.includes(os))
       .filter(item => field !== 'gpu' || !silicon || item.name.startsWith('Apple '))
-      .map(item => [item.name, item.name])
+      .map(item => [item.name, item.name] as [string, string])
+    return field === 'gpu' ? [[noGraphicsOption, noGraphicsOption], ...values] : values
   }
   const values = field === 'version' ? (os ? versions[os] : Object.values(versions).flat())
     : field === 'era' ? eras : field === 'form' ? forms : hardwareDatabase[field]

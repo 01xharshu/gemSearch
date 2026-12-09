@@ -2,12 +2,11 @@ import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from 
 import { createRoot } from 'react-dom/client'
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'framer-motion'
 import { fields, options, type Field, type Specs } from './data/hardwareDatabase'
-import type { Card, Category } from './data/catalogItems'
+import type { Card } from './data/catalogItems'
 import type { Request, Response } from './workers/aiParser.worker'
 import './styles.css'
 
 const fieldNames = Object.keys(fields) as Field[]
-const categories = ['All', 'Similar Builds', 'Games', 'Apps & AI'] as const
 const examples = ['Old laptop with 4 GB DDR3 and Intel i5…', 'MacBook Pro M4 with 24 GB RAM…', 'Ryzen 7 9800X3D, RTX 5070, 32 GB DDR5…', 'Linux desktop with an RX 580 and 8 GB RAM…']
 const offlineReady = import.meta.env.PROD && 'serviceWorker' in navigator
   ? navigator.serviceWorker.register(new URL('offline-worker.js', document.baseURI)).then(() => navigator.serviceWorker.ready).catch(() => undefined)
@@ -48,7 +47,7 @@ function FilterDialog({ selection, specs, onClose, onSelect }: {
   const [search, setSearch] = useState('')
   useEffect(() => { dialog.current?.showModal() }, [])
   const choices = field === 'more' ? [] : options(field, specs).filter(([, label]) => label.toLowerCase().includes(search.trim().toLowerCase()))
-  return <dialog ref={dialog} className="picker" style={anchor ? {
+  return <dialog ref={dialog} className="picker capsule-picker" style={anchor ? {
     '--anchor-x': `${anchor.left}px`, '--anchor-y': `${anchor.bottom + 6}px`,
   } as CSSProperties : undefined} onClose={onClose} onClick={event => {
     if (event.target === dialog.current) {
@@ -62,7 +61,7 @@ function FilterDialog({ selection, specs, onClose, onSelect }: {
     </div>
     {field !== 'more' && options(field, specs).length > 12 &&
       <input className="option-search" placeholder={`Find ${fields[field].toLowerCase()}`} aria-label={`Find ${fields[field].toLowerCase()}`} value={search} onChange={event => setSearch(event.target.value)}/>}
-    <div className="picker-options">
+    <div className="picker-options capsule-options">
       {field === 'more' ? fieldNames.filter(item => !specs[item]).map(item =>
         <button key={item} onClick={() => setField(item)}>{fields[item]}<Icon kind="plus"/></button>)
         : <>
@@ -74,15 +73,25 @@ function FilterDialog({ selection, specs, onClose, onSelect }: {
   </dialog>
 }
 
-function ResultCard({ card, index }: { card: Card; index: number }) {
-  const icon = card.category === 'Games' ? 'game' : card.category === 'Similar Builds' ? 'system' : 'app'
+function ResultCard({ card, index, onOpen }: { card: Card; index: number; onOpen: (card: Card) => void }) {
+  const icon = card.category === 'Games' || card.category === 'No Graphic Card' ? 'game' : card.category === 'Similar Builds' ? 'system' : 'app'
   return <motion.article layout="position" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .98 }}
-    transition={{ layout: spring, y: { ...spring, delay: Math.min(index, 7) * .025 }, opacity: { duration: .17 } }} className="result-card">
-    <div className="card-kind"><span className={`tile-icon ${icon}`}><Icon kind={icon}/></span>{card.category === 'Similar Builds' ? 'Reference build' : card.category === 'Games' ? 'Game' : 'App or workload'}</div>
+    transition={{ layout: spring, y: { ...spring, delay: Math.min(index, 7) * .025 }, opacity: { duration: .17 } }} className="result-card" role="button" tabIndex={0} onClick={() => onOpen(card)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(card) } }} aria-label={`Open details for ${card.name}`}>
+    <div className="card-kind"><span className={`tile-icon ${icon}`}><Icon kind={icon}/></span>{card.category === 'Similar Builds' ? 'Reference build' : card.category === 'Games' || card.category === 'No Graphic Card' ? 'Game' : 'App or workload'}</div>
     <h3>{card.name}</h3>
     <p>{card.detail}</p>
     <div className="tags">{card.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
   </motion.article>
+}
+
+function CardModal({ card, onClose }: { card: Card; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => { dialog.current?.showModal(); return () => { if (dialog.current?.open) dialog.current.close() } }, [])
+  return <dialog ref={dialog} className="card-modal" onClose={onClose} onClick={event => { if (event.target === dialog.current) onClose() }} aria-labelledby="card-modal-title">
+    <div className="card-modal-header"><div className="card-kind"><span className="tile-icon game"><Icon kind="game"/></span>{card.category === 'No Graphic Card' ? 'No Graphic Card game' : 'Game'}</div><button className="icon-button" aria-label="Close game details" onClick={onClose}><Icon kind="close"/></button></div>
+    <h2 id="card-modal-title">{card.name}</h2><p>{card.detail}</p><div className="tags">{card.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+    <p className="modal-platforms">Works across: {card.platforms.map(platform => platform === 'win' ? 'Windows' : platform === 'mac' ? 'macOS' : 'Linux').join(' · ')}</p>
+  </dialog>
 }
 
 function App() {
@@ -91,8 +100,9 @@ function App() {
   const [overrides, setOverrides] = useState(initial.overrides)
   const [browsing, setBrowsing] = useState(initial.browsing)
   const [result, setResult] = useState<Result>()
-  const [category, setCategory] = useState<Category | 'All'>('All')
   const [selection, setSelection] = useState<Field | 'more'>()
+  const [addingFilters, setAddingFilters] = useState(false)
+  const [selectedCard, setSelectedCard] = useState<Card>()
   const [status, setStatus] = useState('unavailable')
   const [placeholder, setPlaceholder] = useState(0)
   const [limit, setLimit] = useState(18)
@@ -104,7 +114,7 @@ function App() {
   const active = browsing || Boolean(query.trim() && result && Object.keys(result.specs).length)
   const specs = result?.specs ?? {}
   const visibleFields = fieldNames.filter(field => specs[field])
-  const cards = result?.cards.filter(card => category === 'All' || category === card.category) ?? []
+  const cards = result?.cards.filter(card => card.category === 'Games' || card.category === 'No Graphic Card') ?? []
 
   useEffect(() => {
     let cancelled = false
@@ -166,7 +176,6 @@ function App() {
     changeQuery('')
     setBrowsing(false)
     setResult(undefined)
-    setCategory('All')
     input.current?.focus({ preventScroll: true })
   }
   function updateFilter(field: Field, value?: string) {
@@ -188,6 +197,7 @@ function App() {
     setOverrides(next)
     setBrowsing(true)
     setSelection(undefined)
+    setAddingFilters(false)
     setLimit(18)
   }
   return <MotionConfig reducedMotion="user" transition={spring}><LayoutGroup>
@@ -207,7 +217,8 @@ function App() {
               {visibleFields.map(field => <motion.button layout="position" key={field} className="pill" onClick={() => setSelection(field)} aria-haspopup="dialog" aria-label={`${fields[field]}: ${options(field, specs).find(([key]) => key === specs[field])?.[1] ?? specs[field]}`}>
                 <span>{options(field, specs).find(([key]) => key === specs[field])?.[1] ?? specs[field]}</span><Icon kind="chevron"/>
               </motion.button>)}
-              {visibleFields.length < fieldNames.length && <button className="pill more" onClick={() => setSelection('more')} aria-haspopup="dialog" aria-label="Add a filter"><Icon kind="plus"/>{!visibleFields.length && 'Add a filter'}</button>}
+              {addingFilters && fieldNames.filter(field => !specs[field]).map(field => <motion.button layout="position" initial={{ opacity: 0, scale: .8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .8 }} key={field} className="pill add-choice" onClick={() => setSelection(field)} aria-haspopup="dialog">{fields[field]}<Icon kind="plus"/></motion.button>)}
+              {visibleFields.length < fieldNames.length && <motion.button layout="position" className="pill more" onClick={() => setAddingFilters(value => !value)} aria-label={addingFilters ? 'Hide filter choices' : 'Add a filter'}><Icon kind={addingFilters ? 'close' : 'plus'}/>{!visibleFields.length && !addingFilters && 'Add a filter'}</motion.button>}
             </motion.div>}
           </AnimatePresence>
         </motion.section>
@@ -216,23 +227,13 @@ function App() {
       </motion.div>
       <AnimatePresence initial={false}>
         {active && result && <motion.section className="results" layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-label="Recommendations">
-          <motion.article layout="position" layoutId="system-summary" className="hero">
-            <div className="hero-icon"><Icon kind="system"/></div>
-            <div><div className="hero-label">{result.assumed ? 'Estimated profile' : 'System profile'}</div><h1>{result.hero.title}</h1><p>{result.hero.insight}</p></div>
-            <span className="tier">{result.hero.tier}</span>
-          </motion.article>
           <div className="result-controls">
-            <div className="categories" aria-label="Recommendation categories">
-              {categories.map(item => <button key={item} aria-pressed={category === item} onClick={() => { setCategory(item); setLimit(18) }}>
-                {category === item && <motion.span className="category-highlight" layoutId="category-highlight"/>}<span>{item}</span>
-              </button>)}
-            </div>
             <span className="match-count" aria-live="polite">{cards.length} {cards.length === 1 ? 'match' : 'matches'}</span>
           </div>
           <motion.div className="grid" layout="position">
             <AnimatePresence mode="popLayout" initial={false}>
               {cards.slice(0, limit).map((card, index) => <motion.div key={card.id} layout="position" exit={{ opacity: 0 }}>
-                <ResultCard card={card} index={index}/>
+                <ResultCard card={card} index={index} onOpen={setSelectedCard}/>
               </motion.div>)}
             </AnimatePresence>
           </motion.div>
@@ -240,7 +241,12 @@ function App() {
           {cards.length > limit && <button className="browse show-more" onClick={() => setLimit(value => value + 18)}>Show more matches</button>}
         </motion.section>}
       </AnimatePresence>
-      {selection && <FilterDialog selection={selection} specs={specs} onClose={() => setSelection(undefined)} onSelect={updateFilter}/>}
+      {selection && selection !== 'more' && <FilterDialog selection={selection} specs={specs} onClose={() => {
+        setSelection(undefined)
+        if (!query.trim() && !Object.keys(specs).length) { setAddingFilters(false); setBrowsing(false); setResult(undefined) }
+      }} onSelect={updateFilter}/>
+      }
+      {selectedCard && <CardModal card={selectedCard} onClose={() => setSelectedCard(undefined)}/>} 
     </main>
   </LayoutGroup></MotionConfig>
 }

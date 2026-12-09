@@ -14,6 +14,9 @@ export function parseSpecs(input: string): Specs {
     .replace(/\b(?:nvida|nvidaia)\b/g, 'nvidia').replace(/\bgefore\b/g, 'geforce')
     .replace(/\bnvme\b/g, 'nvme')
   const specs: Specs = {}
+  if (/\b(?:no|without|ไม่มี)\s+(?:a\s+)?(?:dedicated\s+)?graphics?(?:\s+card)?\b|\bwithout\s+(?:a\s+)?(?:dedicated\s+)?graphic\s+card\b|\bno\s+gpu\b/i.test(text)) {
+    specs.noGraphics = true
+  }
   const year = Number(text.match(/\b(20(?:0\d|1\d|2[0-6]))\b(?![-\w])/ )?.[1])
   const intel = text.match(/\b(?:i([3579]))\s*[-– ]?\s*(\d{3,5})[a-z]*\b/)
   const generation = text.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s*gen(?:eration)?\b/)
