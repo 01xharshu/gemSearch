@@ -13,6 +13,16 @@ export interface Card {
   detail: string
   tags: string[]
   native?: boolean
+  stores?: { name: 'Steam' | 'GOG' | 'Epic'; url: string }[]
+}
+const gogTitles = new Set(['Doom II', 'Quake (original)', 'The Witcher 3: Wild Hunt', 'Baldur’s Gate: Enhanced Edition', 'Stardew Valley', 'Hades', 'Hollow Knight', 'Cuphead', 'The Elder Scrolls V: Skyrim classic', 'Fallout: New Vegas'])
+const epicTitles = new Set(['Rocket League', 'Fortnite', 'Fall Guys', 'The Sims 4', 'Hades', 'Baldur’s Gate 3', 'Cyberpunk 2077', 'The Witcher 3: Wild Hunt', 'Dota 2', 'Warframe'])
+function storefronts(name: string) {
+  const cleanName = name.replace(/ · (no GPU|classic|Path tracing|Act 3|4K workflow|1080p workflow)$/, '')
+  const stores: Card['stores'] = [{ name: 'Steam', url: `https://store.steampowered.com/search/?term=${encodeURIComponent(cleanName)}` }]
+  if (gogTitles.has(cleanName)) stores.push({ name: 'GOG', url: `https://www.gog.com/en/games?query=${encodeURIComponent(cleanName)}` })
+  if (epicTitles.has(cleanName)) stores.push({ name: 'Epic', url: `https://store.epicgames.com/en-US/browse?q=${encodeURIComponent(cleanName)}` })
+  return stores
 }
 const builds: Entry[] = [
   ['Dell OptiPlex 755', 'wl', 0, 2, 0, 'Core 2 Duo, DDR2 and Intel GMA. A reference point for late-2000s office towers.', '2007', 'DDR2'],
@@ -194,7 +204,7 @@ const apps: Entry[] = [
 const groups: [Category, Entry[]][] = [['Similar Builds', builds], ['Games', games], ['No Graphic Card', noGraphicCardGames], ['Apps & AI', apps]]
 const platformCodes: Record<string, Platform> = { w: 'win', m: 'mac', l: 'linux' }
 export const catalogItems = groups.flatMap(([category, entries]) => entries.map(([name, os, cpu, ram, gpu, detail, ...tags]): Card => ({
-  id: name, name, category, platforms: [...os].map(code => platformCodes[code]), cpu, ram, gpu, detail, tags,
+  id: name, name, category, platforms: [...os].map(code => platformCodes[code]), cpu, ram, gpu, detail, tags, stores: category === 'Games' || category === 'No Graphic Card' ? storefronts(name) : undefined,
 })))
 const classicWindows = new Set(['GTA: San Andreas (classic)', 'Half-Life', 'Quake (original)', 'Doom II', 'OpenTTD'])
 const macIntelOnly = new Set(['The Sims 4'])

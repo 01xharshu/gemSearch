@@ -38,6 +38,12 @@ function Icon({ kind }: { kind: 'search' | 'close' | 'chevron' | 'plus' | 'syste
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[kind]}</svg>
 }
 
+function ThemeIcon({ dark }: { dark: boolean }) {
+  return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {dark ? <><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"/></> : <><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></>}
+  </svg>
+}
+
 function FilterDialog({ selection, specs, onClose, onSelect }: {
   selection: Field | 'more'; specs: Specs; onClose: () => void; onSelect: (field: Field, value?: string) => void
 }) {
@@ -91,6 +97,7 @@ function CardModal({ card, onClose }: { card: Card; onClose: () => void }) {
     <div className="card-modal-header"><div className="card-kind"><span className="tile-icon game"><Icon kind="game"/></span>{card.category === 'No Graphic Card' ? 'No Graphic Card game' : 'Game'}</div><button className="icon-button" aria-label="Close game details" onClick={onClose}><Icon kind="close"/></button></div>
     <h2 id="card-modal-title">{card.name}</h2><p>{card.detail}</p><div className="tags">{card.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
     <p className="modal-platforms">Works across: {card.platforms.map(platform => platform === 'win' ? 'Windows' : platform === 'mac' ? 'macOS' : 'Linux').join(' · ')}</p>
+    {card.stores?.length && <div className="store-links" aria-label="Available storefronts">{card.stores.map(store => <a key={store.name} className={`store-link store-${store.name.toLowerCase()}`} href={store.url} target="_blank" rel="noreferrer"><span className="store-logo" aria-hidden="true">{store.name === 'Epic' ? 'E' : store.name === 'GOG' ? 'G' : 'S'}</span><span>Open on {store.name}</span></a>)}</div>}
   </dialog>
 }
 
@@ -108,6 +115,7 @@ function App() {
   const [limit, setLimit] = useState(18)
   const [offlineResolved, setOfflineResolved] = useState(false)
   const [engineError, setEngineError] = useState(false)
+  const [darkTheme, setDarkTheme] = useState(() => localStorage.getItem('gemsearch-theme') === 'dark' || (!localStorage.getItem('gemsearch-theme') && matchMedia('(prefers-color-scheme: dark)').matches))
   const input = useRef<HTMLInputElement>(null)
   const worker = useRef<Worker>(null)
   const sequence = useRef(0)
@@ -115,6 +123,11 @@ function App() {
   const specs = result?.specs ?? {}
   const visibleFields = fieldNames.filter(field => specs[field])
   const cards = result?.cards.filter(card => card.category === 'Games' || card.category === 'No Graphic Card') ?? []
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = darkTheme ? 'dark' : 'light'
+    localStorage.setItem('gemsearch-theme', darkTheme ? 'dark' : 'light')
+  }, [darkTheme])
 
   useEffect(() => {
     let cancelled = false
@@ -203,6 +216,7 @@ function App() {
   return <MotionConfig reducedMotion="user" transition={spring}><LayoutGroup>
     <main className={active ? 'workspace active' : 'workspace idle'}>
       <motion.div layout="position" className="search-area">
+        <button className="theme-toggle" type="button" onClick={() => setDarkTheme(value => !value)} aria-label={darkTheme ? 'Switch to light mode' : 'Switch to dark mode'} title={darkTheme ? 'Light mode' : 'Dark mode'}><ThemeIcon dark={darkTheme}/></button>
         <motion.section layout layoutId="search-surface" aria-label="Hardware search" className="search-shell">
           <motion.form layout="position" role="search" className="search-row" onSubmit={(event: FormEvent) => event.preventDefault()}>
             <span className="search-icon"><Icon kind="search"/></span>
