@@ -1,0 +1,248 @@
+import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from 'react'
+import { createRoot } from 'react-dom/client'
+import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'framer-motion'
+import { fields, options, type Field, type Specs } from './data/hardwareDatabase'
+import type { Card, Category } from './data/catalogItems'
+import type { Request, Response } from './workers/aiParser.worker'
+import './styles.css'
+
+const fieldNames = Object.keys(fields) as Field[]
+const categories = ['All', 'Similar Builds', 'Games', 'Apps & AI'] as const
+const examples = ['Old laptop with 4 GB DDR3 and Intel i5…', 'MacBook Pro M4 with 24 GB RAM…', 'Ryzen 7 9800X3D, RTX 5070, 32 GB DDR5…', 'Linux desktop with an RX 580 and 8 GB RAM…']
+const offlineReady = import.meta.env.PROD && 'serviceWorker' in navigator
+  ? navigator.serviceWorker.register(new URL('offline-worker.js', document.baseURI)).then(() => navigator.serviceWorker.ready).catch(() => undefined)
+  : Promise.resolve()
+
+const spring = { type: 'spring', stiffness: 270, damping: 29 } as const
+type Result = Extract<Response, { id: number }>
+
+function readLocation() {
+  const params = new URLSearchParams(location.search)
+  const overrides: Request['overrides'] = {}
+  for (const field of fieldNames) {
+    const value = params.get(field)
+    if (value && options(field, {}).some(([key]) => key === value)) overrides[field] = value
+  }
+  return { overrides, browsing: params.get('browse') === '1' || Object.keys(overrides).length > 0 }
+}
+
+function Icon({ kind }: { kind: 'search' | 'close' | 'chevron' | 'plus' | 'system' | 'game' | 'app' }) {
+  const paths = {
+    search: <><circle cx="10.5" cy="10.5" r="5.75"/><path d="m15 15 4 4"/></>,
+    close: <path d="m7 7 10 10M17 7 7 17"/>,
+    chevron: <path d="m7 10 5 5 5-5"/>,
+    plus: <path d="M12 6v12M6 12h12"/>,
+    system: <><rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M8 20h8m-4-3.5V20"/></>,
+    game: <><path d="M8 7h8c3 0 4 2 5 6l.5 3a2 2 0 0 1-3.3 1.8L15 15H9l-3.2 2.8A2 2 0 0 1 2.5 16l.5-3c1-4 2-6 5-6Z"/><path d="M7.5 10v4m-2-2h4m6.5 0h.01m2.5-2h.01"/></>,
+    app: <><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m8 10 2 2-2 2m5 0h3"/></>,
+  }
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[kind]}</svg>
+}
+
+function FilterDialog({ selection, specs, onClose, onSelect }: {
+  selection: Field | 'more'; specs: Specs; onClose: () => void; onSelect: (field: Field, value?: string) => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [anchor] = useState(() => document.activeElement?.getBoundingClientRect())
+  const [field, setField] = useState(selection)
+  const [search, setSearch] = useState('')
+  useEffect(() => { dialog.current?.showModal() }, [])
+  const choices = field === 'more' ? [] : options(field, specs).filter(([, label]) => label.toLowerCase().includes(search.trim().toLowerCase()))
+  return <dialog ref={dialog} className="picker" style={anchor ? {
+    '--anchor-x': `${anchor.left}px`, '--anchor-y': `${anchor.bottom + 6}px`,
+  } as CSSProperties : undefined} onClose={onClose} onClick={event => {
+    if (event.target === dialog.current) {
+      const bounds = dialog.current.getBoundingClientRect()
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose()
+    }
+  }} aria-labelledby="picker-title">
+    <div className="picker-header">
+      <h2 id="picker-title">{field === 'more' ? 'Add a filter' : fields[field]}</h2>
+      <button className="icon-button" aria-label="Close filters" onClick={onClose}><Icon kind="close"/></button>
+    </div>
+    {field !== 'more' && options(field, specs).length > 12 &&
+      <input className="option-search" placeholder={`Find ${fields[field].toLowerCase()}`} aria-label={`Find ${fields[field].toLowerCase()}`} value={search} onChange={event => setSearch(event.target.value)}/>}
+    <div className="picker-options">
+      {field === 'more' ? fieldNames.filter(item => !specs[item]).map(item =>
+        <button key={item} onClick={() => setField(item)}>{fields[item]}<Icon kind="plus"/></button>)
+        : <>
+          <button aria-pressed={!specs[field]} onClick={() => onSelect(field)}>Any {fields[field].toLowerCase()}</button>
+          {choices.map(([value, label]) => <button key={value} aria-pressed={specs[field] === value} onClick={() => onSelect(field, value)}>{label}{specs[field] === value && <span aria-hidden="true">✓</span>}</button>)}
+          {!choices.length && <p className="empty">No matching options.</p>}
+        </>}
+    </div>
+  </dialog>
+}
+
+function ResultCard({ card, index }: { card: Card; index: number }) {
+  const icon = card.category === 'Games' ? 'game' : card.category === 'Similar Builds' ? 'system' : 'app'
+  return <motion.article layout="position" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .98 }}
+    transition={{ layout: spring, y: { ...spring, delay: Math.min(index, 7) * .025 }, opacity: { duration: .17 } }} className="result-card">
+    <div className="card-kind"><span className={`tile-icon ${icon}`}><Icon kind={icon}/></span>{card.category === 'Similar Builds' ? 'Reference build' : card.category === 'Games' ? 'Game' : 'App or workload'}</div>
+    <h3>{card.name}</h3>
+    <p>{card.detail}</p>
+    <div className="tags">{card.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+  </motion.article>
+}
+
+function App() {
+  const [initial] = useState(readLocation)
+  const [query, setQuery] = useState('')
+  const [overrides, setOverrides] = useState(initial.overrides)
+  const [browsing, setBrowsing] = useState(initial.browsing)
+  const [result, setResult] = useState<Result>()
+  const [category, setCategory] = useState<Category | 'All'>('All')
+  const [selection, setSelection] = useState<Field | 'more'>()
+  const [status, setStatus] = useState('unavailable')
+  const [placeholder, setPlaceholder] = useState(0)
+  const [limit, setLimit] = useState(18)
+  const [offlineResolved, setOfflineResolved] = useState(false)
+  const [engineError, setEngineError] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const worker = useRef<Worker>(null)
+  const sequence = useRef(0)
+  const active = browsing || Boolean(query.trim() && result && Object.keys(result.specs).length)
+  const specs = result?.specs ?? {}
+  const visibleFields = fieldNames.filter(field => specs[field])
+  const cards = result?.cards.filter(card => category === 'All' || category === card.category) ?? []
+
+  useEffect(() => {
+    let cancelled = false
+    void Promise.race([offlineReady, new Promise(resolve => window.setTimeout(resolve, 1800))]).then(() => {
+      if (!cancelled) setOfflineResolved(true)
+    })
+    return () => { cancelled = true }
+  }, [])
+  useEffect(() => {
+    const parser = new Worker(new URL('./workers/aiParser.worker.ts', import.meta.url), { type: 'module' })
+    worker.current = parser
+    parser.onmessage = ({ data }: MessageEvent<Response>) => {
+      if ('status' in data) {
+        setStatus(data.status)
+        if (data.detail) console.info('GemSearch local AI:', data.detail)
+      }
+      else if (data.id === sequence.current) setResult(data)
+    }
+    parser.onerror = () => setEngineError(true)
+    return () => parser.terminate()
+  }, [])
+  useEffect(() => {
+    const request: Request = { id: ++sequence.current, query, overrides, semanticReady: offlineResolved, assets: new URL('models/', document.baseURI).href }
+    worker.current?.postMessage(request)
+  }, [query, overrides, offlineResolved])
+  useEffect(() => {
+    if (!result || result.id !== sequence.current) return
+    const url = new URL(location.href)
+    for (const field of fieldNames) {
+      url.searchParams.delete(field)
+      if ((browsing || query.trim()) && specs[field]) url.searchParams.set(field, specs[field]!)
+    }
+    if (browsing && !Object.keys(specs).length) url.searchParams.set('browse', '1')
+    else url.searchParams.delete('browse')
+    if (url.href !== location.href) history.replaceState(null, '', url)
+  }, [result, browsing, query, specs])
+  useEffect(() => {
+    if (query || active) return
+    const timer = window.setInterval(() => setPlaceholder(value => (value + 1) % examples.length), 4300)
+    return () => window.clearInterval(timer)
+  }, [query, active])
+  useEffect(() => {
+    const sync = () => {
+      const state = readLocation()
+      setQuery('')
+      setOverrides(state.overrides)
+      setBrowsing(state.browsing)
+    }
+    window.addEventListener('popstate', sync)
+    return () => window.removeEventListener('popstate', sync)
+  }, [])
+
+  function changeQuery(value: string) {
+    setQuery(value)
+    setOverrides({})
+    setLimit(18)
+  }
+  function clear() {
+    changeQuery('')
+    setBrowsing(false)
+    setResult(undefined)
+    setCategory('All')
+    input.current?.focus({ preventScroll: true })
+  }
+  function updateFilter(field: Field, value?: string) {
+    const next: Request['overrides'] = { ...overrides, [field]: value ?? null }
+    if (field === 'os') {
+      const scoped: Specs = { ...specs, os: value }
+      for (const dependent of ['cpu','gpu','version'] as const) {
+        if (specs[dependent] && !options(dependent, { ...scoped, cpu: dependent === 'gpu' && value !== 'mac' ? undefined : scoped.cpu }).some(([key]) => key === specs[dependent])) next[dependent] = null
+      }
+    }
+    if (field === 'cpu' && value?.startsWith('Apple M')) {
+      next.os = 'mac'
+      delete next.ddr
+      delete next.gpu
+    } else if (field === 'cpu' && specs.cpu?.startsWith('Apple M')) {
+      next.ddr = null
+      next.gpu = null
+    }
+    setOverrides(next)
+    setBrowsing(true)
+    setSelection(undefined)
+    setLimit(18)
+  }
+  return <MotionConfig reducedMotion="user" transition={spring}><LayoutGroup>
+    <main className={active ? 'workspace active' : 'workspace idle'}>
+      <motion.div layout="position" className="search-area">
+        <motion.section layout layoutId="search-surface" aria-label="Hardware search" className="search-shell">
+          <motion.form layout="position" role="search" className="search-row" onSubmit={(event: FormEvent) => event.preventDefault()}>
+            <span className="search-icon"><Icon kind="search"/></span>
+            <input ref={input} type="text" value={query} maxLength={320} onChange={event => changeQuery(event.target.value)}
+              aria-label="Describe your hardware" placeholder={active ? 'Describe your hardware…' : examples[placeholder]}
+              autoComplete="off" spellCheck={false} />
+            {status !== 'unavailable' && <span className={`status-dot ${status}`} tabIndex={0} aria-label={status === 'ready' ? 'Local AI active' : 'Local AI loading'}><span role="tooltip">{status === 'ready' ? 'Local AI active' : 'Local AI loading'}</span></span>}
+            {(query || active) && <button type="button" className="icon-button clear" onClick={clear} aria-label="Clear search"><Icon kind="close"/></button>}
+          </motion.form>
+          <AnimatePresence initial={false}>
+            {active && <motion.div layout="position" className="filters" initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }}>
+              {visibleFields.map(field => <motion.button layout="position" key={field} className="pill" onClick={() => setSelection(field)} aria-haspopup="dialog" aria-label={`${fields[field]}: ${options(field, specs).find(([key]) => key === specs[field])?.[1] ?? specs[field]}`}>
+                <span>{options(field, specs).find(([key]) => key === specs[field])?.[1] ?? specs[field]}</span><Icon kind="chevron"/>
+              </motion.button>)}
+              {visibleFields.length < fieldNames.length && <button className="pill more" onClick={() => setSelection('more')} aria-haspopup="dialog" aria-label="Add a filter"><Icon kind="plus"/>{!visibleFields.length && 'Add a filter'}</button>}
+            </motion.div>}
+          </AnimatePresence>
+        </motion.section>
+        {!active && <motion.button layout="position" className="browse" onClick={() => setBrowsing(true)}>Browse all specs</motion.button>}
+        {engineError && <p role="alert" className="empty">Search could not start. Reload the page to try again.</p>}
+      </motion.div>
+      <AnimatePresence initial={false}>
+        {active && result && <motion.section className="results" layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-label="Recommendations">
+          <motion.article layout="position" layoutId="system-summary" className="hero">
+            <div className="hero-icon"><Icon kind="system"/></div>
+            <div><div className="hero-label">{result.assumed ? 'Estimated profile' : 'System profile'}</div><h1>{result.hero.title}</h1><p>{result.hero.insight}</p></div>
+            <span className="tier">{result.hero.tier}</span>
+          </motion.article>
+          <div className="result-controls">
+            <div className="categories" aria-label="Recommendation categories">
+              {categories.map(item => <button key={item} aria-pressed={category === item} onClick={() => { setCategory(item); setLimit(18) }}>
+                {category === item && <motion.span className="category-highlight" layoutId="category-highlight"/>}<span>{item}</span>
+              </button>)}
+            </div>
+            <span className="match-count" aria-live="polite">{cards.length} {cards.length === 1 ? 'match' : 'matches'}</span>
+          </div>
+          <motion.div className="grid" layout="position">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {cards.slice(0, limit).map((card, index) => <motion.div key={card.id} layout="position" exit={{ opacity: 0 }}>
+                <ResultCard card={card} index={index}/>
+              </motion.div>)}
+            </AnimatePresence>
+          </motion.div>
+          {!cards.length && <p className="empty">No matches for these filters. Try clearing a spec.</p>}
+          {cards.length > limit && <button className="browse show-more" onClick={() => setLimit(value => value + 18)}>Show more matches</button>}
+        </motion.section>}
+      </AnimatePresence>
+      {selection && <FilterDialog selection={selection} specs={specs} onClose={() => setSelection(undefined)} onSelect={updateFilter}/>}
+    </main>
+  </LayoutGroup></MotionConfig>
+}
+
+createRoot(document.getElementById('root')!).render(<App/>)

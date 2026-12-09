@@ -1,0 +1,29 @@
+# GemSearch
+- Updated: 2026-12-05 18:32 IST
+- Status: COMPLETE for the local implementation and focused verification. Physical iOS/Android, backend-specific fallback testing and exhaustive per-SKU benchmark validation remain unverified.
+- Objective: Implement the attached local hardware search, filters, recommendations and worker in the empty GemSearch checkout.
+- Evidence: clean empty checkout, Node 26.13.1, npm 11.20.0. Verified Apple M6 and Intel Series 3 releases. Named model lacks the requested compact int8 file, so use equivalent Xenova int8 export.
+- Task identity: GemSearch initial implementation and continuation in this chat.
+- Milestone: Added dependency manifest, Vite configuration, HTML entry and hardware taxonomy in src/data/hardwareDatabase.ts. Next: implement parser, catalog and UI.
+- Milestone: Implemented deterministic parser and semantic reference profiles in src/data/parser.ts. Next: author index and worker.
+- Milestone: Authored 125 total entries across reference machines, games and workloads plus matching and archetype rules in src/data/catalogItems.ts. Next: worker and responsive interface.
+- Milestone: npm install succeeded. Added scripts/setup-model.mjs to provision the same-origin int8 model and both runtime backends. Next: check revision and download, then build.
+- Milestone: Implemented worker-based parsing, compatibility matching, MiniLM WebGPU/WASM and IndexedDB caching in src/workers/aiParser.worker.ts. Next: implement UI and run type/build checks.
+- Milestone: Added React search, morphing controls, accessible filter dialog, live results, category filters and bookmark state in src/main.tsx. Next: stylesheet and verification.
+- 2026-12-05 IST continuation: reconciled source and downloaded model marker. Next: stylesheet, build and browser verification.
+- Milestone: Responsive light/dark styling, mono iconography, mobile bottom sheet and reduced-motion behavior implemented in src/styles.css. Running npm run build next.
+- Verification: npm run build passed with standard Framer Motion module directive warnings. Model provisioning succeeded. Next: production preview smoke test.
+- Preview verification: HTTP 200, blank state, legacy sentence detection and 4-to-16 GB live filter/URL updates passed. Model status disappeared after loading. Next: inspect Transformers.js backend and model filenames.
+- Diagnosis: Transformers.js v4 expects its asyncify runtime on modern browsers and missing optional model requests received SPA HTML. Switched to the installed runtime's expected same-origin variant and Vite MPA mode for asset 404s. Next: restart preview and verify readiness.
+- Diagnosis: model loaded but feature extraction failed with `this.tokenizer is not a function` due to v4 pipeline component detection for this older export. Explicitly initialized AutoTokenizer with AutoModel and expanded common storage capacities. Next: build and verify semantic result.
+
+- 2026-12-05 IST resumed: tokenizer-fix production build passed. Restarting preview for semantic and responsive verification.
+- Browser confirmed v4 AutoTokenizer's metadata lookup skips same-origin HTTP paths. Load the pinned tokenizer JSON directly through the IndexedDB cache and construct BertTokenizer explicitly. Next: rebuild and verify.
+- Browser verification passed after explicit BertTokenizer construction: Local AI active and vague ray-tracing description estimated RTX 5070 / 32 GB profile. At 390×844 picker anchored at bottom; Windows-to-Mac switch removed RTX and scoped CPU choices to Mac. Viewport restored. Next: final UI/source review and parser/catalog smoke check.
+- Milestone: anchored desktop filter popovers and added production service worker with build-versioned app shell and same-origin runtime caching. Initial deterministic updates can run while offline caching registers. Next: production build and offline cold-reload regression.
+- Verification: npm run build, parser/catalog smoke checks and checkout whitespace check passed. Counts: 125 catalog cards, 139 processor options, 178 graphics options. 20,000 warm Node parses averaged 0.0022 ms per query. Browser verified M6 profile, 24 GB, 1 TB, and desktop picker position. Next: stop local server for a disconnected reload, then restore preview.
+- Offline reload initially returned cached HTML with an empty app root. Same-origin static cache lookup now ignores Vary mismatches between precache and crossorigin module requests. Also hash worker template for activation and fall back to shell on non-success navigation. Next: verify with stopped server.
+- Offline verification: with the preview process stopped, reloaded a bookmarked M6 configuration, observed Local AI active, and inferred an RTX 5070 from a vague gaming description. Clear returned the root URL and blank state. Browse and Games chip yielded game-only cards after exit animations. Next: final build and ledger reconciliation.
+- Final deliverables: package.json and package-lock.json; index.html; vite.config.ts; tsconfig.json; .gitignore; src/main.tsx and src/styles.css; src/data/{hardwareDatabase,parser,catalogItems}.ts; src/workers/aiParser.worker.ts; scripts/{setup-model.mjs,offline-build.mjs,offline-worker.js}; README.md. Generated model assets are in ignored public/models/ and copied to dist/models/ during build.
+- Final verification: npm run build and git diff --check passed. Standard Framer Motion use-client warnings were nonfatal. Browser and parser evidence are recorded above. 60 fps and performance targets were not measured on physical phones. Compatibility uses estimated tiers and selected publisher requirements; catalog has 40 real/example builds plus 85 game and workload items, with a separate component taxonomy.
+- Exact next action if resuming: run npm run preview -- --host 127.0.0.1 --port 4173 --strictPort and open http://127.0.0.1:4173/. The owned verification server was stopped. No deployment or Git push was performed.

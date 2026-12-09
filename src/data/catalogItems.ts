@@ -1,0 +1,219 @@
+import { cpuIndex, gpuIndex, eras, type Platform, type Specs } from './hardwareDatabase'
+
+export type Category = 'Similar Builds' | 'Games' | 'Apps & AI'
+type Entry = [name: string, os: string, cpu: number, ram: number, gpu: number, detail: string, ...tags: string[]]
+export interface Card {
+  id: string
+  name: string
+  category: Category
+  platforms: Platform[]
+  cpu: number
+  ram: number
+  gpu: number
+  detail: string
+  tags: string[]
+  native?: boolean
+}
+const builds: Entry[] = [
+  ['Dell OptiPlex 755', 'wl', 0, 2, 0, 'Core 2 Duo, DDR2 and Intel GMA. A reference point for late-2000s office towers.', '2007', 'DDR2'],
+  ['ThinkPad T61', 'wl', 0, 2, 0, 'Core 2 Duo notebook with DDR2 and Intel GMA X3100 in integrated configurations.', '2007', 'Laptop'],
+  ['HP Compaq 6000 Pro', 'wl', 0, 4, 0, 'Core 2 Duo E-series office desktop with DDR3 support.', '2009', 'DDR3'],
+  ['Dell OptiPlex 780', 'wl', 0, 4, 0, 'Core 2 Duo business desktop with Intel GMA 4500 and SATA storage.', '2009', 'Desktop'],
+  ['Core 2 Quad Q9550 tower', 'wl', 1, 4, 1, 'Late LGA775 quad-core reference with entry-level discrete graphics.', 'Retro', 'Desktop'],
+  ['ThinkPad T420', 'wl', 1, 4, 1, 'Second-generation Core i5 with Intel HD 3000 and DDR3.', '2011', 'DDR3'],
+  ['ThinkPad X220', 'wl', 1, 4, 1, 'Sandy Bridge Core i5 ultraportable with replaceable DDR3 memory.', '2011', 'Ultrabook'],
+  ['Dell Latitude E6420', 'wl', 1, 4, 1, 'Sandy Bridge business notebook. Integrated graphics variants use HD 3000.', '2011', 'Laptop'],
+  ['Dell OptiPlex 7010 (2012)', 'wl', 1, 4, 1, 'Ivy Bridge Core i5-3470 reference with DDR3 and Intel HD 2500.', '2012', 'DDR3'],
+  ['HP EliteDesk 800 G1', 'wl', 1, 4, 1, 'Haswell Core i5-4570 with DDR3 and Intel HD 4600.', '2013', 'Desktop'],
+  ['ThinkPad T440p', 'wl', 1, 4, 1, 'Socketed Haswell notebook with DDR3L. Graphics vary by configuration.', '2013', 'DDR3L'],
+  ['Intel NUC D54250WYK', 'wl', 1, 4, 1, 'Haswell Core i5 mini PC with Intel HD 5000 and DDR3L SO-DIMMs.', '2013', 'Mini PC'],
+  ['AMD FX-8350 tower', 'wl', 1, 8, 1, 'AM3+ desktop with DDR3 and a low-power discrete GPU.', 'AM3+', 'DDR3'],
+  ['Pentium G4560 budget desktop', 'wl', 2, 8, 1, 'Kaby Lake dual-core reference with HD 610 and DDR4.', '2017', 'DDR4'],
+  ['ThinkPad T480', 'wl', 2, 8, 1, 'Eighth-generation Core i5 configurations pair UHD 620 with DDR4.', '2018', 'Laptop'],
+  ['Dell OptiPlex 7060 Micro', 'wl', 2, 8, 1, 'Coffee Lake Core i5 T-series mini desktop with UHD 630.', '2018', 'Mini PC'],
+  ['Budget Ryzen / RX 580 tower', 'wl', 2, 8, 2, 'Ryzen 5 1600 and RX 580 reference with dual-channel DDR4.', '1080p class', 'DDR4'],
+  ['Steam Deck LCD', 'l', 2, 16, 2, 'AMD Zen 2 APU with RDNA 2 graphics and 16 GB shared LPDDR5.', 'SteamOS', 'Handheld'],
+  ['ASUS ROG Zephyrus G14 (2020)', 'wl', 3, 16, 3, 'Ryzen 9 4900HS configuration paired with RTX 2060 Max-Q.', 'Laptop', 'DDR4'],
+  ['Ryzen 5 5600 / RX 6600 tower', 'wl', 3, 16, 3, 'AM4 desktop reference with an 8 GB discrete GPU.', '1080p class', 'DDR4'],
+  ['Core i5-12400 / RTX 3060 tower', 'wl', 3, 16, 3, 'Alder Lake desktop reference with an RTX 3060 and NVMe storage.', 'Desktop', 'NVMe'],
+  ['Ryzen 7 7800X3D / RTX 4070 tower', 'wl', 4, 32, 5, 'AM5 gaming desktop with 3D V-Cache and a 12 GB RTX 4070.', '1440p class', 'DDR5'],
+  ['Ryzen 7 9800X3D / RTX 5070 tower', 'wl', 4, 32, 5, 'Zen 5 X3D desktop reference with Blackwell graphics.', '1440p class', 'DDR5'],
+  ['Core Ultra 9 / RTX 5090 workstation', 'wl', 4, 64, 6, 'High-end desktop reference for rendering, high-resolution gaming and local models.', '32 GB VRAM', 'DDR5'],
+  ['Core i5-12400 / RTX 3060 Laptop-class build', 'wl', 3, 16, 3, 'Mainstream 12th-generation desktop with a 12 GB-class RTX graphics tier and NVMe storage.', '1080p class', 'DDR4'],
+  ['Core i7-13700K / RTX 4070 Super tower', 'wl', 4, 32, 5, 'High-refresh gaming and creator desktop with DDR5 and hardware ray tracing.', '1440p class', 'DDR5', 'RTX'],
+  ['Ryzen 5 7600 / RX 7600 tower', 'wl', 3, 16, 3, 'Efficient AM5 mainstream build with DDR5 and a modern 1080p graphics tier.', '1080p class', 'DDR5'],
+  ['Ryzen 7 7800X3D / RX 7800 XT tower', 'wl', 4, 32, 4, 'Gaming-focused AM5 build with extra CPU cache and 16 GB-class Radeon graphics.', '1440p class', 'DDR5'],
+  ['Ryzen 9 9950X workstation', 'wl', 4, 64, 4, 'High-core-count Zen 5 workstation reference for compilation, rendering and local AI.', 'Creator', 'DDR5'],
+  ['MacBook Air M2', 'm', 3, 8, 3, 'Fanless Apple Silicon notebook with an 8- or 10-core integrated GPU and unified memory.', 'Apple Silicon', 'Ultrabook'],
+  ['MacBook Pro 14-inch M4 Pro', 'm', 4, 24, 4, 'Pro notebook with hardware ray tracing, media engines and 24 GB unified memory.', 'Apple Silicon', 'ProRes'],
+  ['Mac Studio M4 Max', 'm', 4, 36, 5, 'Compact creator workstation with high-bandwidth unified memory and accelerated media engines.', 'Apple Silicon', 'Workstation'],
+  ['Framework Laptop 16 (Ryzen AI)', 'wl', 4, 32, 3, 'Upgradeable modular laptop reference with Ryzen AI graphics and replaceable memory/storage.', 'Laptop', 'DDR5'],
+  ['Framework Laptop 13 (Ryzen AI 300)', 'wl', 4, 16, 2, 'Modular laptop with Radeon integrated graphics and replaceable DDR5.', 'Laptop', 'DDR5'],
+  ['Surface Laptop 7 (Snapdragon X Elite)', 'w', 3, 16, 2, 'Arm64 Windows laptop with Adreno graphics and LPDDR5X.', 'Arm64', 'Laptop'],
+  ['MacBook Pro 13-inch (Mid 2012)', 'm', 1, 4, 1, 'Intel Core i5, Intel HD 4000 and DDR3. The non-Retina model uses a SATA drive.', 'Intel Mac', 'DDR3'],
+  ['Mac mini (Late 2012)', 'm', 1, 4, 1, 'Ivy Bridge Mac mini with Intel HD 4000 and socketed DDR3.', 'Intel Mac', 'Mini PC'],
+  ['MacBook Air 13-inch (2017)', 'm', 1, 8, 1, 'Broadwell Core i5 with Intel HD 6000 and 8 GB LPDDR3.', 'Intel Mac', 'Ultrabook'],
+  ['Mac mini (2018)', 'm', 2, 8, 1, 'Coffee Lake Intel Mac mini with UHD 630 and DDR4.', 'Intel Mac', 'Mini PC'],
+  ['MacBook Air M1', 'm', 3, 8, 3, 'Fanless Apple Silicon notebook with 7- or 8-core integrated graphics.', 'Apple Silicon', 'Unified memory'],
+  ['Mac mini M1', 'm', 3, 8, 3, 'Compact Apple Silicon desktop with an 8-core GPU.', 'Mini PC', 'Unified memory'],
+  ['MacBook Pro 14-inch M1 Pro', 'm', 4, 16, 4, 'First-generation Pro silicon with dedicated media engines and 16 GB base memory.', 'Apple Silicon', 'ProRes'],
+  ['MacBook Air 15-inch M2', 'm', 3, 8, 3, 'Fanless 15-inch model with a 10-core integrated GPU.', 'Apple Silicon', 'Ultrabook'],
+  ['Mac Studio M2 Ultra', 'm', 4, 64, 5, 'Compact workstation with 60- or 76-core graphics and 64 GB base memory.', 'Apple Silicon', 'Workstation'],
+  ['MacBook Pro 14-inch M3 Pro', 'm', 4, 18, 4, 'Pro laptop starting at 18 GB unified memory, with hardware ray tracing.', 'Apple Silicon', 'Laptop'],
+  ['Mac mini M4', 'm', 3, 16, 3, 'Small desktop with 16 GB base unified memory and a 10-core GPU.', 'Mini PC', 'Unified memory'],
+  ['MacBook Pro 16-inch M5 Max', 'm', 4, 36, 5, 'Large-screen pro laptop with high-bandwidth unified memory and media acceleration.', 'Apple Silicon', 'Laptop'],
+  ['Mac Studio M5 Ultra', 'm', 4, 96, 5, 'Desktop workstation with 64- or 80-core graphics and at least 96 GB unified memory.', '2026', 'Workstation'],
+  ['Mac mini M6', 'm', 4, 16, 3, 'M6 compact desktop with 12-core CPU and 12-core integrated graphics.', '2026', 'Mini PC'],
+]
+const games: Entry[] = [
+  ['GTA: San Andreas (classic)', 'w', 0, 1, 1, 'Original PC release. Use its frame limiter for mission and physics behavior.', '720p', '30 FPS target'],
+  ['Half-Life', 'wl', 0, 1, 0, 'GoldSrc campaign with low rendering requirements.', '720p', '60 FPS target'],
+  ['Quake (original)', 'wl', 0, 1, 0, 'Use an original-compatible engine or a native source port.', '720p', '60 FPS target'],
+  ['Doom II', 'wml', 0, 1, 0, 'Classic levels via a source port and your own WAD files.', 'Native resolution', '60 FPS target'],
+  ['OpenTTD', 'wml', 0, 1, 0, 'Transport simulation with independently distributed replacement assets.', 'Native resolution', '2D'],
+  ['RollerCoaster Tycoon 2 via OpenRCT2', 'wml', 0, 2, 0, 'Use the original game data with the open-source engine.', 'Native resolution', '2D'],
+  ['Heroes of Might and Magic III via VCMI', 'wml', 0, 2, 0, 'Open engine requires original game assets.', 'Native resolution', '2D'],
+  ['Baldur’s Gate: Enhanced Edition', 'wml', 0, 2, 1, 'Classic isometric RPG with modest graphics demands.', '720p', '30 FPS target'],
+  ['FTL: Faster Than Light', 'wml', 0, 2, 0, 'A lightweight 2D tactical game for integrated graphics.', 'Native resolution', '2D'],
+  ['Into the Breach', 'wml', 0, 2, 1, 'Turn-based tactics suits older integrated graphics.', '720p', '2D'],
+  ['Papers, Please', 'wml', 0, 2, 0, 'Low-resolution pixel art and a small install footprint.', 'Native resolution', '2D'],
+  ['Undertale', 'wml', 0, 2, 0, 'Lightweight pixel-art RPG.', 'Native resolution', '2D'],
+  ['Stardew Valley', 'wml', 0, 2, 1, 'Base game runs on modest hardware. Large mod lists raise memory use.', '720p', '60 FPS target'],
+  ['Terraria', 'wml', 0, 4, 1, 'Reduce lighting complexity if caves or large effects cause slowdowns.', '720p', '60 FPS target'],
+  ['Portal', 'wl', 0, 2, 1, 'Source engine puzzle game. Lower antialiasing on older GPUs.', '720p low', '30 FPS target'],
+  ['Half-Life 2', 'wl', 0, 2, 1, 'Start with low shadows and disable antialiasing for older integrated graphics.', '720p low', '30 FPS target'],
+  ['Left 4 Dead 2', 'wl', 1, 4, 1, 'Lower shader detail for integrated graphics and busy fights.', '720p low', '30 FPS target'],
+  ['Team Fortress 2', 'wl', 1, 4, 1, 'Community maps and crowded servers can raise CPU demands.', '720p low', '30 FPS target'],
+  ['Hollow Knight', 'wml', 1, 4, 2, 'Lower resolution first on older notebooks.', '720p low', '60 FPS target'],
+  ['Celeste', 'wml', 0, 2, 1, 'Lightweight platformer with timing-sensitive controls.', '720p', '60 FPS target'],
+  ['Shovel Knight: Treasure Trove', 'wml', 0, 2, 1, 'Retro platforming with a light rendering load.', '720p', '60 FPS target'],
+  ['Dead Cells', 'wml', 1, 4, 1, 'Start at a lower resolution if effects cause dips.', '720p', '60 FPS target'],
+  ['Slay the Spire', 'wml', 0, 4, 1, 'Turn-based deckbuilding with modest rendering demands.', '720p', '2D'],
+  ['Factorio', 'wml', 1, 8, 1, 'Lower sprite quality. Large factories depend heavily on CPU simulation speed.', '1080p low', '60 UPS target'],
+  ['RimWorld', 'wml', 1, 4, 1, 'Start with a small map and minimal mods on older CPUs.', '1080p', 'CPU-sensitive'],
+  ['Minecraft: Java Edition', 'wml', 1, 8, 1, 'Use short render distance and vanilla lighting. Shaders need much more GPU power.', '720p low', '30 FPS target'],
+  ['Valorant', 'w', 1, 4, 1, 'Low settings for integrated GPUs. Windows 11 requires the relevant Vanguard security settings.', '720p low', '30 FPS target'],
+  ['Rocket League', 'w', 2, 8, 2, 'Use performance presets on older graphics chips.', '1080p performance', '60 FPS target'],
+  ['Dota 2', 'wml', 2, 8, 2, 'Lower effects and shadows to improve pacing during team fights.', '900p low', '60 FPS target'],
+  ['Euro Truck Simulator 2', 'wml', 2, 8, 2, 'Lower mirror quality and scaling first. Cities are heavier than highways.', '900p low', '30 FPS target'],
+  ['Portal 2', 'wl', 1, 4, 1, 'Use low shaders and antialiasing on older graphics hardware.', '720p low', '30 FPS target'],
+  ['The Sims 4', 'wm', 1, 8, 1, 'Laptop mode can reduce load. Large households and expansion collections need more memory.', '720p laptop mode', '30 FPS target'],
+  ['Civilization VI', 'wml', 2, 8, 2, 'Small maps shorten late-game turns on older CPUs.', '1080p low', '30 FPS target'],
+  ['Cities: Skylines', 'wml', 2, 8, 2, 'Keep the mod and asset list short. Large cities depend on CPU speed.', '900p low', '30 FPS target'],
+  ['Subnautica', 'wm', 2, 8, 2, 'Lower water, shadows and detail distance on entry-level GPUs.', '900p low', '30 FPS target'],
+  ['Hades', 'wm', 2, 8, 2, 'Use 1080p for smooth combat on modest discrete hardware.', '1080p', '60 FPS target'],
+  ['Baldur’s Gate 3', 'wm', 3, 16, 3, 'Use upscaling and lower crowd density. Later city areas can be CPU-bound.', '1080p medium', '30 FPS target', 'SSD'],
+  ['Cyberpunk 2077', 'wm', 3, 16, 3, 'Start without ray tracing. Use supported upscaling and keep the game on an SSD.', '1080p low', '30 FPS target', 'SSD'],
+  ['Cyberpunk 2077 · Path tracing', 'w', 4, 32, 6, 'RTX high-end preset. Use DLSS and tune resolution before enabling frame generation.', '1440p DLSS', '60 FPS target', 'RTX'],
+  ['Forza Horizon 5', 'w', 3, 16, 3, 'The benchmark tool can help balance shadows, textures and reflections.', '1080p high', '60 FPS target'],
+  ['Doom Eternal', 'w', 2, 8, 3, 'Keep texture pool within VRAM and disable ray tracing on lower tiers.', '1080p medium', '60 FPS target'],
+  ['Elden Ring', 'w', 3, 16, 3, 'Disable ray tracing and reduce grass and shadows on mainstream GPUs.', '1080p medium', '60 FPS target'],
+  ['Red Dead Redemption 2', 'w', 3, 16, 3, 'Lower volumetrics before textures when VRAM allows.', '1080p balanced', '60 FPS target'],
+  ['Control · Ray tracing', 'w', 3, 16, 4, 'Use a midrange or better RTX GPU. Start with medium ray tracing and DLSS.', '1080p DLSS', '60 FPS target', 'RTX'],
+  ['Alan Wake 2', 'w', 4, 16, 4, 'Use supported upscaling. Keep path tracing disabled at this tier.', '1080p low', '30 FPS target', 'SSD'],
+  ['Counter-Strike 2', 'wl', 2, 8, 2, 'Use low effects and shadows. Smoke and busy maps can cause dips.', '720p low', '60 FPS target'],
+  ['No Man’s Sky', 'wm', 3, 16, 3, 'Use balanced settings and lower planet detail if traversals stutter.', '1080p balanced', '60 FPS target'],
+  ['Resident Evil Village', 'wm', 3, 16, 3, 'Start with ray tracing disabled and choose textures based on available graphics memory.', '1080p medium', '60 FPS target'],
+  ['Shadow of the Tomb Raider', 'wml', 3, 8, 3, 'Use the built-in benchmark and disable ray-traced shadows on older hardware.', '1080p medium', '60 FPS target'],
+  ['American Truck Simulator', 'wml', 2, 8, 2, 'Lower mirror distance and resolution scaling on integrated graphics.', '900p low', '30 FPS target'],
+]
+const apps: Entry[] = [
+  ['Geany · code editing', 'wml', 0, 2, 0, 'Small editor for source files and straightforward build commands.', 'Lightweight'],
+  ['Vim · terminal editing', 'wml', 0, 1, 0, 'Terminal editor suited to low-memory machines and remote sessions.', 'Terminal'],
+  ['LibreOffice · documents', 'wml', 0, 2, 0, 'Local editing for documents and ordinary spreadsheets.', 'Offline'],
+  ['Audacity · stereo editing', 'wml', 1, 4, 0, 'Cut and clean short stereo recordings. Real-time effects can increase CPU load.', 'Audio'],
+  ['GIMP · photo editing', 'wml', 1, 4, 1, 'Small to moderate photos with a limited number of full-resolution layers.', '2D'],
+  ['Krita · illustration', 'wml', 2, 8, 1, 'Use moderate canvases and fewer large layers on shared-memory GPUs.', '2D'],
+  ['Inkscape · vector design', 'wml', 1, 4, 0, 'SVG illustration and layout. Many filters and large paths increase CPU load.', 'SVG'],
+  ['VS Code · light projects', 'wml', 1, 4, 0, 'Limit extensions and language servers on lower-memory machines.', 'Code'],
+  ['Figma · UI design', 'wml', 2, 8, 2, 'Use a current WebGL browser. Keep large libraries in separate files.', 'Browser'],
+  ['KiCad · schematic and PCB', 'wml', 2, 8, 1, 'Small and medium boards. The 3D viewer requires compatible graphics drivers.', 'CAD'],
+  ['FreeCAD · assemblies', 'wml', 2, 8, 1, 'Start with small part models and limited assembly complexity.', 'CAD'],
+  ['OBS Studio · 720p capture', 'wml', 2, 8, 2, 'Use a supported hardware encoder when available.', '720p', '30 FPS target'],
+  ['Microsoft Clipchamp · basic edits', 'w', 2, 8, 1, 'Small projects with common H.264 footage.', '1080p'],
+  ['Shotcut · proxy editing', 'wml', 2, 8, 1, 'Use preview scaling and lightweight proxies for difficult footage.', '1080p', 'Proxies'],
+  ['Kdenlive · proxy editing', 'wml', 2, 8, 1, 'Use proxies and lower preview resolution for long-GOP footage.', '1080p', 'Proxies'],
+  ['Premiere Pro · 1080p workflow', 'wm', 3, 16, 3, 'Keep media and cache on an SSD. Proxies help with long-GOP source files.', '1080p'],
+  ['Premiere Pro · 4K workflow', 'wm', 4, 32, 4, 'Use supported hardware decode and fast local storage for media and cache.', '4K', 'SSD'],
+  ['DaVinci Resolve · color and edit', 'wml', 3, 16, 3, 'Use optimized media. Check codec and driver support for your OS and edition.', '1080p'],
+  ['DaVinci Resolve · 4K finishing', 'wml', 4, 32, 5, 'GPU memory matters with grading, temporal effects and Fusion.', '4K', 'SSD'],
+  ['Final Cut Pro · ProRes workflow', 'm', 3, 8, 3, 'Apple media engines accelerate supported codecs. Extra memory helps multicam work.', 'ProRes', 'Apple Silicon'],
+  ['Blender · modeling and Eevee', 'wml', 3, 8, 3, 'Start with small scenes and simple materials. Verify the rendering API and driver.', '3D'],
+  ['Blender · Cycles GPU rendering', 'wml', 3, 16, 4, 'Confirm OptiX, HIP, oneAPI or Metal support for the selected GPU.', '3D', 'GPU rendering'],
+  ['Godot · 2D development', 'wml', 2, 8, 1, 'Use the Compatibility renderer on hardware with older graphics drivers.', '2D', 'OpenGL'],
+  ['Godot · Forward+ development', 'wml', 3, 16, 3, 'Use modern drivers for Vulkan or supported rendering backends.', '3D'],
+  ['Unreal Engine · editor', 'wml', 4, 32, 4, 'Use scalable preview presets. Lumen and Nanite need specific hardware and drivers.', '3D', 'SSD'],
+  ['whisper.cpp · Tiny / Base', 'wml', 2, 4, 0, 'Transcribe short clips with CPU inference or platform-specific acceleration.', 'Local AI', 'CPU'],
+  ['whisper.cpp · Small', 'wml', 3, 8, 0, 'Can use CPU inference. Real-time throughput depends on the processor and backend.', 'Local AI', 'CPU'],
+  ['llama.cpp · 1B–3B Q4', 'wml', 2, 8, 0, 'Quantized models fit modest memory budgets with a short context window.', 'Local AI', 'CPU'],
+  ['llama.cpp · 7B–8B Q4', 'wml', 3, 16, 0, 'Leave memory for the OS and context cache. GPU offload is optional.', 'Local AI', 'Quantized'],
+  ['llama.cpp · 14B Q4', 'wml', 4, 32, 0, 'Use a modest context window. Memory bandwidth strongly affects throughput.', 'Local AI', 'Quantized'],
+  ['MLX · 7B–8B quantized models', 'm', 3, 16, 3, 'Apple Silicon inference uses shared memory. Keep headroom for the OS.', 'Local AI', 'Apple Silicon'],
+  ['MLX · 30B-class quantized models', 'm', 4, 48, 4, 'Keep model weights and context cache within available unified memory.', 'Local AI', 'Apple Silicon'],
+  ['HandBrake · H.264 encode', 'wml', 2, 4, 0, 'CPU encoding is widely available. Hardware encode depends on platform support.', 'Transcoding'],
+  ['Darktable · RAW processing', 'wml', 2, 8, 1, 'Use small batches and supported OpenCL drivers for acceleration.', 'Photography'],
+  ['RawTherapee · RAW processing', 'wml', 2, 8, 0, 'Export one large image at a time on systems with limited RAM.', 'Photography'],
+]
+const groups: [Category, Entry[]][] = [['Similar Builds', builds], ['Games', games], ['Apps & AI', apps]]
+const platformCodes: Record<string, Platform> = { w: 'win', m: 'mac', l: 'linux' }
+export const catalogItems = groups.flatMap(([category, entries]) => entries.map(([name, os, cpu, ram, gpu, detail, ...tags]): Card => ({
+  id: name, name, category, platforms: [...os].map(code => platformCodes[code]), cpu, ram, gpu, detail, tags,
+})))
+const classicWindows = new Set(['GTA: San Andreas (classic)', 'Half-Life', 'Quake (original)', 'Doom II', 'OpenTTD'])
+const macIntelOnly = new Set(['The Sims 4'])
+const modernMacGames = new Set(['Cyberpunk 2077', 'No Man’s Sky', 'Resident Evil Village'])
+const indexed = Object.fromEntries(Object.values(platformCodes).map(os => [os, catalogItems.filter(item => item.platforms.includes(os))]))
+
+export function matchCatalog(specs: Specs): Card[] {
+  const cpu = specs.cpu ? cpuIndex.get(specs.cpu)?.level : undefined
+  const gpu = specs.gpu ? gpuIndex.get(specs.gpu)?.level : undefined
+  const ram = specs.ram ? Number(specs.ram) : undefined
+  const oldWindows = specs.os === 'win' && /Windows (XP|7|8)$/.test(specs.version ?? '')
+  const intelMac = specs.os === 'mac' && specs.cpu?.startsWith('Intel')
+  const apple = specs.cpu?.startsWith('Apple M')
+  const arm = specs.cpu?.startsWith('Snapdragon')
+  const source = specs.os ? indexed[specs.os] ?? [] : catalogItems
+  return source.filter(item => {
+    if (item.category === 'Similar Builds') {
+      return (cpu === undefined || Math.abs(item.cpu - cpu) <= 1) &&
+        (gpu === undefined || Math.abs(item.gpu - gpu) <= 1) &&
+        (ram === undefined || item.ram >= ram / 2 && item.ram <= ram * 2) &&
+        (!apple || item.tags.includes('Apple Silicon') || item.tags.includes('Unified memory')) &&
+        (!intelMac || item.tags.includes('Intel Mac')) &&
+        (!arm || item.tags.includes('Arm64'))
+    }
+    if (oldWindows && !classicWindows.has(item.name)) return false
+    if (intelMac && (modernMacGames.has(item.name) || item.tags.includes('Apple Silicon'))) return false
+    if (apple && macIntelOnly.has(item.name) && specs.version === 'macOS 27') return false
+    if (arm && (item.category === 'Games' || item.tags.includes('GPU rendering'))) return false
+    if (item.tags.includes('RTX') && specs.gpu && !specs.gpu.startsWith('GeForce RTX')) return false
+    if (item.tags.includes('SSD') && specs.drive?.startsWith('HDD')) return false
+    if (item.name === 'Cyberpunk 2077' && specs.os === 'mac' && ((ram !== undefined && ram < 16) || specs.version && !['macOS 26','macOS 27','macOS 14–15'].includes(specs.version))) return false
+    return (cpu === undefined || cpu >= item.cpu) && (gpu === undefined || gpu >= item.gpu) && (ram === undefined || ram >= item.ram)
+  }).sort((a, b) => {
+    const distance = (item: Card) => Math.abs(item.cpu - (cpu ?? 2)) + Math.abs(item.gpu - (gpu ?? 2)) + Math.abs(Math.log2(item.ram / (ram ?? 8)))
+    return distance(a) - distance(b)
+  })
+}
+
+export function archetype(specs: Specs) {
+  const gpu = specs.gpu ? gpuIndex.get(specs.gpu)?.level ?? 0 : undefined
+  const cpu = specs.cpu ? cpuIndex.get(specs.cpu)?.level ?? 0 : undefined
+  const ram = Number(specs.ram)
+  const apple = specs.cpu?.startsWith('Apple M')
+  const legacy = specs.era === eras[0] || cpu === 0
+  const title = apple ? (cpu === 4 ? 'Apple Silicon Creative Pro' : 'Everyday Apple Silicon')
+    : legacy && (gpu ?? 1) <= 1 ? (ram && ram <= 4 ? 'Ultra-Low-Spec Retro PC' : 'Legacy Everyday System')
+    : gpu !== undefined && gpu >= 5 ? '1440p High-Refresh Gaming Rig'
+    : gpu !== undefined && gpu >= 3 ? 'Mainstream 1080p Gaming System'
+    : specs.form === 'Workstation' ? 'General-Purpose Workstation'
+    : cpu !== undefined || ram ? 'Everyday Computing System' : 'Your hardware profile'
+  const tier = apple ? 'Unified memory' : legacy ? 'Legacy' : (gpu ?? cpu ?? 0) >= 4 ? 'Performance' : 'Everyday'
+  const insight = specs.drive?.startsWith('HDD') ? 'A compatible SSD can reduce boot and app-loading times.'
+    : ram && ram <= 4 ? 'Memory is the likely limit for multitasking. Check upgrade support before adding RAM.'
+    : apple ? 'CPU and GPU share memory. Leave headroom for large projects and local models.'
+    : gpu !== undefined && gpu <= 1 ? 'Graphics are the likely limit for 3D work. Start with lower resolution and effects.'
+    : !specs.gpu || !specs.ram || !specs.cpu ? 'Add any missing specs to narrow the matches.'
+    : 'Cooling, drivers and graphics memory can affect the settings this system can sustain.'
+  return { title, tier, insight }
+}
